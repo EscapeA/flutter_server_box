@@ -590,7 +590,13 @@ class SSHPageState extends ConsumerState<SSHPage>
           _terminal,
           key: _termKey,
           controller: _terminalController,
-          keyboardType: TextInputType.text,
+          // Termux-style: default to a password-type input (no candidates, no
+          // composing preview) so IME candidate-replacement bugs cannot occur.
+          // letterCache (普通键盘输入) re-enables the full text input with
+          // suggestions; the xterm IME bridge then handles candidate replace.
+          keyboardType: letterCache
+              ? TextInputType.text
+              : TextInputType.visiblePassword,
           // The convention every terminal on every platform keeps: copy what
           // is selected, and paste when nothing is. `_onClipboardAction` is
           // the whole of it, and this is now its only caller — the toolbar

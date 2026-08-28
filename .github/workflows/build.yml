@@ -476,6 +476,12 @@ jobs:
         run: |
           flutter pub get
           scripts/release/patch-jni-build-id.sh
+      - name: Run IME tests
+        shell: bash
+        run: |
+          cd packages/xterm
+          flutter pub get
+          flutter test test/src/ui/custom_text_edit_test.dart
       # The Linux userland the terminal tab offers. Not in the repository —
       # these are binaries, and they are built from pinned upstream sources
       # here. Without this step the feature is absent from the build rather
