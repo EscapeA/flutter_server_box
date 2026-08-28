@@ -462,16 +462,17 @@ jobs:
           "$sdkmanager" "ndk;$ndk_version"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk_version" >> "$GITHUB_ENV"
       - name: Fetch secrets
-        # Through the environment, and quoted. Expanded into the script the way
-        # they were, a space or a shell metacharacter in either value is parsed
-        # as script rather than as part of the value.
-        env:
-          BASIC_AUTH: ${{ secrets.BASIC_AUTH }}
-          URL_PREFIX: ${{ secrets.URL_PREFIX }}
+        # EscapeA fork: prefer base64 secrets (KEYSTORE_BASE64 /
+        # KEY_PROPERTIES_BASE64), fall back to the upstream URL method.
         run: |
           set -euo pipefail
-          curl --fail --show-error --location -u "$BASIC_AUTH" -o android/app/app.key "${URL_PREFIX}app.key"
-          curl --fail --show-error --location -u "$BASIC_AUTH" -o android/key.properties "${URL_PREFIX}key.properties"
+          if [[ -n "${{ secrets.KEYSTORE_BASE64 }}" ]]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/app.key
+            echo "${{ secrets.KEY_PROPERTIES_BASE64 }}" | base64 -d > android/key.properties
+          else
+            curl --fail --show-error --location -u "${{ secrets.BASIC_AUTH }}" -o android/app/app.key "${{ secrets.URL_PREFIX }}app.key"
+            curl --fail --show-error --location -u "${{ secrets.BASIC_AUTH }}" -o android/key.properties "${{ secrets.URL_PREFIX }}key.properties"
+          fi
       - name: Patch JNI build-id
         run: |
           flutter pub get
