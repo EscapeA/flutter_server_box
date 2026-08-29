@@ -503,6 +503,13 @@ class ContainerNotifier extends _$ContainerNotifier {
       (raw, errOut) = (result.stdout, result.stderr);
       if (result.outputIncomplete) {
         if (_isStaleRefresh(refreshGeneration)) return;
+        Loggers.app.warning(
+          'Container refresh output incomplete '
+          '(exit ${result.exitCode}, stdout ${raw.length} code units, '
+          'stderr ${errOut.length} code units)',
+          result.streamError,
+          result.streamErrorStackTrace,
+        );
         _setRefreshError(
           target,
           ContainerErr(
@@ -572,11 +579,21 @@ class ContainerNotifier extends _$ContainerNotifier {
       return;
     }
     if (!result.succeeded) {
+      final detail = userFacingOutput(
+        errOut,
+        result.streamError == null ? raw : '',
+      );
+      Loggers.app.warning(
+        'Container refresh command failed (exit ${result.exitCode}): '
+        '${detail ?? result.streamError ?? 'no stderr'}',
+        result.streamError,
+        result.streamErrorStackTrace,
+      );
       _setRefreshError(
         target,
         ContainerErr(
           type: ContainerErrType.unknown,
-          message: userFacingOutput(errOut, raw) ?? libL10n.fail,
+          message: detail ?? '${result.streamError ?? libL10n.fail}',
         ),
       );
       await _finishRefresh(refreshGeneration);
